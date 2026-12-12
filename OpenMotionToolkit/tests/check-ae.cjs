@@ -1,0 +1,15 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const source = fs.readFileSync(path.join(__dirname,'../after-effects/OpenMotion.jsx'),'utf8');
+new vm.Script(source);
+const presets = [...source.matchAll(/code: ('(?:[^'\\]|\\.)*')/g)].map(m => vm.runInNewContext(m[1]));
+assert.equal(presets.length,4);
+const run = (index, value, extras={}) => vm.runInNewContext(presets[index],{A:10,F:1,time:0.25,inPoint:0,value,wiggle:(f,a)=>[f,a],...extras});
+assert.equal(JSON.stringify(run(0,[3,4])),JSON.stringify([3,14]));
+assert.equal(JSON.stringify(run(0,[3,4,5])),JSON.stringify([3,14,5]));
+assert.equal(JSON.stringify(run(1,[0,0])),JSON.stringify([1,10]));
+assert.equal(JSON.stringify(run(2,[100,100])),JSON.stringify([110.00000000000001,110.00000000000001]));
+assert.equal(run(3,5),15);
+console.log('PASS: JSX parses; four presets pass mocked expression smoke tests.');
